@@ -6,6 +6,13 @@ Bootweb 不依赖原厂 U-Boot 的网络和存储代码：自带 ZX279128S SPI-N
 
 > ⚠️ 本项目的写入路径只允许固定白名单区域，但刷机仍有风险。首次操作前请完整阅读 [docs/installation.md](docs/installation.md) 并做好整片备份。已实机验证 ZXHN Z500 / ZX279128S + W25N01GV 128 MiB SPI-NAND；理论支持中兴 Z50X 系列所有机型，但其他机型刷机前仍需确认对应的硬件布局、Flash 型号和分区头页，不要盲目刷写。
 
+## 兼容范围
+
+- **已实机验证**：ZXHN Z500（ZX279128S + Winbond W25N01GV 128 MiB SPI-NAND），对应 ZWRT 板型 `zte_zxhn-z500`。
+- **理论兼容**：中兴 Z50X 系列机型。未实机验证的 Z50X 机型需确认 Flash 型号/容量、分区布局、`mtd1` 头页和 cspboot 双槽结构后再刷写，不保证开箱即用。
+- **固件兼容**：安装/升级/切换面向 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 仓库生成的 Z50X 系列标准 `*-squashfs-sysupgrade.bin`（当前实机验证 ZXHN Z500 固件）。
+- **明确不支持**：硬件布局或 Flash 未确认的其他机型；不同机型的 `.bwbak`、`mtd1` block1 镜像和 bootweb 镜像不要混用。
+
 ## 功能概览
 
 - **独立裸机运行**：不依赖 U-Boot API；通过 P3 shim 从槽 C 冷启动，或由 U-Boot TFTP 加载到 RAM（`0x43000000`）运行。
@@ -222,4 +229,4 @@ bootweb 使用设备蓝色 LED（GPIO0 line 12，低电平点亮），状态如�
 
 - 本项目自有代码：`GPL-2.0-only`，见 [LICENSE](LICENSE)。
 - `bootweb-v2/third_party/lwip/` 为 lwIP 2.x，遵循其目录内 `COPYING` 许可。
-- 感谢 ZWRT 社区与相关开源工作对 ZX279128S 平台适配的贡献。
+- 感谢 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 社区与相关开源工作对 ZX279128S 平台适配的贡献。
