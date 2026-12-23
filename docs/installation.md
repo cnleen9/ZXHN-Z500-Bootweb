@@ -83,7 +83,7 @@ Get-Item .\bootweb-v2-dev.bin, `
 
 1. 打开串口监听后给设备上电（或复位）。
 2. 看到 `*** Press 1 means entering boot mode***` 时通过串口发送 `1`。
-3. 出现密码提示时发送原厂 boot-mode 密码（按设备版本/备份资料获取，仓库不保存该密码）。
+3. 出现密码提示时发送原厂 boot-mode 密码：`5cE080@fyBD`（适用于 ZXHN Z500 原厂固件；若设备版本不同，以实际提示/备份资料为准）。
 4. 出现 `=>` 提示符后确认串口可交互。
 
 ### 3.2 配置临时网络并 ping 通 PC
@@ -191,7 +191,7 @@ python .\bootweb-v2\tools\verify_bwbak.py .\z500-pre-bootweb.bwbak `
 curl.exe -f -X POST http://192.168.10.90/api/reboot
 ```
 
-此时 Flash 尚未写入 shim，设备重新启动后仍进入原厂启动流程。再次在 `Press 1` 提示时发送 `1` 并输入 boot-mode 密码进入 `=>`，重新执行 3.2 的临时网络配置和 `ping`。
+此时 Flash 尚未写入 shim，设备重新启动后仍进入原厂启动流程。再次在 `Press 1` 提示时发送 `1` 并输入 boot-mode 密码（`5cE080@fyBD`）进入 `=>`，重新执行 3.2 的临时网络配置和 `ping`。
 
 ---
 
@@ -388,7 +388,7 @@ cmp.b 0x44000000 0x44100000 0x20000
 - **自动刷写**：`tools/flash_bootweb_uboot.py` 会自动等待 `Press 1`、输入密码（`--password` 或环境变量 `Z500_BOOT_PASSWORD`）、配置 IP、ping、依次执行槽 C 与 `mtd1-block1-serial.bin` 的 TFTP/擦除/写入/回读/`cmp.b`，最后 reset 并自动发送 `b` 进入 bootweb。脚本只接受符合校验的文件（槽 C 必须为 ZSWC v2，shim 必须为 6,144 B 且头页含 `128s`）。
   - **重要**：该脚本**不包含**第 4 步的首次整片备份，也不做 PC 侧 SHA256 核对；运行脚本前必须手动完成第 4 步备份，并用第 2.1 节哈希表核对文件。
   - 脚本检查 TFTP 的 `bytes transferred` 与 `cmp.b` 的 `were the same`，任一步失败即退出；看到 `BAIL` 时不要重启设备，按输出日志和本教程第 7 节排查。
-  - 脚本里的默认 IP（`192.168.10.244` / `192.168.10.128`）和串口 `COM7` 按实际 PC 环境通过参数调整；不要在脚本或命令历史中记录 boot-mode 密码。
+  - 脚本里的默认 IP（`192.168.10.244` / `192.168.10.128`）和串口 `COM7` 按实际 PC 环境通过参数调整；boot-mode 密码可使用本文档中的 `5cE080@fyBD`，脚本不硬编码密码，建议通过环境变量或 `--password` 传入，避免把其他设备的密码写入仓库。
 
 ---
 

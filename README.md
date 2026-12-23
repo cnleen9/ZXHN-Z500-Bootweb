@@ -71,7 +71,8 @@ Release 中提供以下可直接刷写的二进制及校验文件：
 1. 原厂 U-Boot 下先只读确认槽 B 头 `128s` 且 payload CRC32 为 `0x5523f32e`；
 2. 用 `bootweb-v2-dev.bin` RAM 启动一次 bootweb，下载并校验整片 `.bwbak` 备份；
 3. **先写槽 C，`cmp.b` 通过后再写 `mtd1` block1 shim，`cmp.b` 通过后才重启**；
-4. 刷完后默认上电仍走槽 B 原厂启动；按住 reset 上电，或 shim 提示 `press 'b'` 时 2 秒内串口发送 `b`，才进入槽 C bootweb。
+4. 刷完后默认上电仍走槽 B 原厂启动；按住 reset 上电，或 shim 提示 `press 'b'` 时 2 秒内串口发送 `b`，才进入槽 C bootweb；
+5. 原厂 U-Boot 的 boot-mode 密码为 `5cE080@fyBD`（适用于 ZXHN Z500 原厂固件；若设备版本不同，以实际提示/备份资料为准）。
 
 ### 2. 主机侧校验与测试
 
@@ -111,7 +112,7 @@ python3 shim/pack_mtd1_block1.py hdr_page.bin shim/build/shim_flash_bootweb.bin 
 `tools/flash_bootweb_uboot.py` 封装了第 2 步之后的 U-Boot 串口 + TFTP 流程（**不做首次整片备份**，请先按安装文档完成备份并核对文件哈希）：
 
 ```powershell
-$env:Z500_BOOT_PASSWORD = '<原厂 boot-mode 密码>'
+$env:Z500_BOOT_PASSWORD = '5cE080@fyBD'
 python tools/flash_bootweb_uboot.py `
   --port COM7 --password $env:Z500_BOOT_PASSWORD `
   --ipaddr 192.168.10.244 --serverip 192.168.10.128 `
