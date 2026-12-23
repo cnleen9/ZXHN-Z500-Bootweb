@@ -122,6 +122,79 @@ python tools/flash_bootweb_uboot.py `
 
 启动脚本后再给设备上电；脚本会等待 `Press 1` 提示并自动完成槽 C → shim 的写入、回读、`cmp.b` 和 `b` 键进入 bootweb。任何一步校验失败会 `BAIL` 退出，此时不要重启设备，按安装文档排查。
 
+## 使用教程
+
+### 1. 进入 Bootweb
+
+刷入 shim 后，每次上电会先运行 P3 shim，由它决定进入槽 C 的 bootweb，还是继续走槽 B 的现有系统：
+
+1. **物理 reset 键**：按住 reset 键再上电/复位，保持约 **2 秒**，直到串口打印 `RESET PRESSED` / `probing slot C bootweb` 后再松开；
+2. **串口按键**：不方便按 reset 时，正常上电，在串口看到 `[shim] press 'b' for slot C bootweb (waiting)...` 后约 **2 秒**内发送 `b` 或 `B`；
+3. 进入 bootweb 后，串口会输出启动日志，蓝灯先以 200 ms 间隔闪烁；网络和 HTTP 就绪后蓝灯转为常亮（详见 [LED 状态说明](#led-状态说明)）。
+
+不按 reset 也不发送 `b` 时，shim 默认走槽 B，由 cspboot 按当前提交槽启动原厂固件或 ZWRT，不会进入 bootweb。
+
+### 2. 连接管理页面
+
+当前版本的管理面是 **WAN 口 DHCP 客户端 + HTTP :80**（固定 `192.168.1.1/24` 的 LAN-only 模式尚未启用）：
+
+1. 将设备 WAN 口接入有 DHCP 服务器的网络（或测试网段），PC 接入同一网段；
+2. 从串口日志中的 `DHCP ip=...`，或在上级路由器 DHCP 客户端列表中找到设备 IP；
+3. 浏览器访问 `http://<设备IP>/` 打开 Bootweb 页面；
+4. 页面每 5 秒自动刷新状态，右上角「刷新状态」可手动刷新。
+
+### 3. Web 页面操作
+
+#### 3.1 安装 / 升级 ZWRT（「升级 ZWRT」页）
+
+- 选择标准 `*-squashfs-sysupgrade.bin` 原文件（不需要改包名，也不使用 `.zwfw` 包装）；
+- 默认勾选「刷写完成后自动重启」，点击「开始升级」；
+- 页面显示上传进度，上传完成后会继续校验并依次写入 `openwrt → kernel2 → slot2_vhdr`；如果当前是原厂 Slot 1，最后会自动擦除 Slot 1 提交块并切到 ZWRT；
+- 不擦除 `rootfs_data`，保留已有配置；写入过程中不要断电或重启；
+- 完成后等待设备重启进入 ZWRT。
+
+#### 3.2 切换原厂 / ZWRT（「启动切换」页）
+
+- **切换到 ZWRT**：点击后 bootweb 先预检 Slot 2 版本头、kernel2 CRC 和 fs 副本 CRC，再擦除 Slot 1 提交块并重启，cspboot 随后选择 Slot 2；接口处理约 1–2 秒，重启后等待 ZWRT 启动完成（约 25–30 秒）；
+- **切换到原厂**：点击后写回 512 B 原厂 Slot 1 版本头到 Slot 1 提交块并重启，cspboot 选择原厂 Slot 1；要求元数据 `BWMETA` 中已有原厂版本头备份（首次运行 bootweb 时自动从 Slot 1 提交块备份）；
+- 如果元数据中的原厂版本头丢失，可在同一页「补传原厂 Slot1 版本头」上传 512 字节 `vhdr-s1-stock.bin`，bootweb 会用当前 `kernel1` 校验 CRC 后保存到元数据。
+
+#### 3.3 分区备份（「分区备份」页）
+
+- **整片备份**：点击「下载整片备份（约 128 MiB）」，得到 `.bwbak`（固定 134,225,920 B，包含 128 MiB Flash 数据和 8 KiB 校验尾，覆盖全部 16 个区域），当前固件约 12 秒下载完成；
+- **单分区备份**：页面下方列出 16 个区域，点击对应「下载」即可只读下载分区镜像（如 `mtd1_bootloader`、`slot_b`、`rootfs`）；
+- 在 PC 上校验并提取分区：
+
+```sh
+python3 bootweb-v2/tools/verify_bwbak.py z500-full.bwbak --list
+python3 bootweb-v2/tools/verify_bwbak.py z500-full.bwbak --extract slot_b slot-b.bin
+```
+
+#### 3.4 Bootweb 自升级（「Bootweb 自升级」页）
+
+- 选择与当前硬件匹配的 `bootweb-v2-slotc.bin`（ZSWC v2，2 KiB 头 + payload）；
+- 可勾选「写入完成后自动重启」，点击「写入槽 C」；
+- bootweb 会校验镜像头/payload CRC，先写后续块并回读，最后提交槽 C 首块，不触碰 `BWMETA` 和系统分区；
+- 若写入中途断电，槽 C 头失效时 shim 会回退槽 B 启动现有系统；需要时从原厂 U-Boot 重新刷写槽 C 镜像即可恢复；
+- 自升级重启后，按住 reset 约 2 秒（或串口发送 `b`）进入新 bootweb。
+
+#### 3.5 只重启设备
+
+页面状态栏右侧的「重启设备」只执行延迟重启，不修改启动槽或 Flash 内容。
+
+## LED 状态说明
+
+bootweb 使用设备蓝色 LED（GPIO0 line 12，低电平点亮），状态如下：
+
+| LED 状态 | 含义 |
+|---|---|
+| 蓝色 200 ms 周期闪烁 | bootweb 正在启动/初始化，NAND、网络、HTTP 尚未就绪 |
+| 蓝色长亮 | bootweb 的网络与 HTTP 初始化完成，可以访问管理页面 |
+| 蓝灯不亮或不闪烁 | 正常上电走了槽 B 原厂/ZWRT 系统，bootweb 未运行；此时 LED 由对应系统控制 |
+| 闪烁后一直不长亮 | bootweb 已启动但未完成网络/HTTP 初始化，常见原因是 WAN 未获取到 DHCP 或链路未 up；检查网线和 DHCP，或查看串口日志 |
+
+通过 U-Boot `go 0x43000000` 以 RAM 方式启动 bootweb 时，LED 状态规则相同。
+
 ## 文档索引
 
 | 文档 | 内容 |
