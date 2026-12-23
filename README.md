@@ -1,10 +1,10 @@
 # ZXHN Z500 Bootweb
 
-面向 **ZXHN Z500（ZX279128S）** 的独立裸机恢复/刷写程序（bootweb v2）、P3 引导 shim 与配套工具/文档。
+面向 **ZXHN Z500（ZX279128S）** 的独立裸机恢复/刷写程序（bootweb v2）、P3 引导 shim 与配套工具/文档。理论支持中兴 Z50X 系列所有机型。
 
 Bootweb 不依赖原厂 U-Boot 的网络和存储代码：自带 ZX279128S SPI-NAND、GMAC/PHY/MDMA、lwIP、HTTP 服务、白名单 Flash 写入和备份能力，可在原厂 U-Boot 不工作的情况下通过槽 C 冷启动，用于原厂固件恢复、ZWRT 刷写/升级、分区备份和原厂 ↔ ZWRT 切换。
 
-> ⚠️ 本项目的写入路径只允许固定白名单区域，但刷机仍有风险。首次操作前请完整阅读 [docs/installation.md](docs/installation.md) 并做好整片备份。仅适用于已确认硬件布局的 ZXHN Z500 / ZX279128S + W25N01GV 128 MiB SPI-NAND，不要用于其他机型。
+> ⚠️ 本项目的写入路径只允许固定白名单区域，但刷机仍有风险。首次操作前请完整阅读 [docs/installation.md](docs/installation.md) 并做好整片备份。已实机验证 ZXHN Z500 / ZX279128S + W25N01GV 128 MiB SPI-NAND；理论支持中兴 Z50X 系列所有机型，但其他机型刷机前仍需确认对应的硬件布局、Flash 型号和分区头页，不要盲目刷写。
 
 ## 功能概览
 
