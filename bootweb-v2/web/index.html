@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZXHN Z500 Bootweb</title>
+<style>
+:root{--bg:#0b1220;--card:#111c30;--line:#26364f;--txt:#e6eefb;--mut:#8ea4c2;--acc:#38bdf8;--acc2:#6366f1;--ok:#34d399;--err:#f87171;--warn:#fbbf24}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(1000px 500px at 85% -10%,#1e3a8a55,transparent),linear-gradient(160deg,#0b1220,#0f172a 55%,#111827);color:var(--txt);font:14px/1.55 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:18px 16px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+h1{margin:0;font-size:22px;letter-spacing:.3px}
+h1 span{font-size:12px;font-weight:600;color:#7dd3fc;border:1px solid #0ea5e966;background:#0ea5e91a;border-radius:99px;padding:2px 8px;vertical-align:middle;margin-left:6px}
+.sub{margin:3px 0 0;color:var(--mut);font-size:12px}
+.card{background:linear-gradient(180deg,#132139ee,#0f1a2de6);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 10px 30px #00000030}
+.status{border-color:#2b4c75;background:linear-gradient(120deg,#13294bdd,#0f1c32ee)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:#0a1527;border:1px solid #263a57;border-radius:99px;padding:4px 11px;font-size:12px;color:var(--mut)}
+.chip b{color:var(--txt);font-weight:600;margin-left:3px}
+.chip b.ok{color:var(--ok)}.chip b.no{color:var(--err)}
+.logline{margin-top:10px;font-size:12px;color:var(--mut);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.logline b{color:#cbd5e1;font-weight:500}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.tabs button{background:#0e192c;color:var(--mut);border:1px solid var(--line);border-radius:10px;padding:9px 6px;font-size:13px;cursor:pointer;transition:.15s}
+.tabs button:hover{color:var(--txt);border-color:#3b5b85}
+.tabs button.on{color:#fff;border-color:#38bdf8aa;background:linear-gradient(180deg,#0ea5e933,#2563eb33);box-shadow:0 0 0 2px #38bdf822 inset}
+.tab{display:none}.tab.on{display:block}
+h2{margin:0 0 8px;font-size:17px}
+h3{margin:0 0 6px;font-size:14px}
+.hint{margin:0 0 12px;color:var(--mut);font-size:12.5px}
+code{background:#0a1527;border:1px solid #243650;border-radius:5px;padding:1px 5px;color:#93c5fd;font-size:12px;word-break:break-all}
+input[type=file]{width:100%;background:#0a1527;border:1px dashed #3b5578;border-radius:10px;padding:10px;color:var(--mut);margin-bottom:10px}
+input[type=file]::file-selector-button{background:#1d4ed8;color:#fff;border:0;border-radius:7px;padding:6px 11px;margin-right:10px;cursor:pointer}
+.row{display:flex;align-items:center;gap:7px;color:var(--mut);font-size:13px;margin:6px 0 12px}
+button{cursor:pointer;font:inherit}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary,.btn{display:inline-block;background:linear-gradient(120deg,#0ea5e9,#4f46e5);color:#fff;border:0;border-radius:9px;padding:10px 16px;font-size:13px;font-weight:600;text-decoration:none;box-shadow:0 4px 14px #2563eb44}
+.primary:hover,.btn:hover{filter:brightness(1.1)}
+.ghost{background:#0d192b;color:#cbd5e1;border:1px solid #334b6c;border-radius:9px;padding:7px 12px;font-size:12px}
+.ghost:hover{border-color:#5b7fae;color:#fff}
+.warnbtn{background:linear-gradient(120deg,#d97706,#b45309)}
+.prog{display:none;height:8px;background:#0a1527;border-radius:99px;overflow:hidden;margin:12px 0 0;border:1px solid #22334d}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#818cf8);transition:width .2s}
+.msg{display:none;margin-top:10px;padding:9px 11px;border-radius:9px;font-size:13px;border:1px solid transparent;word-break:break-word}
+.msg.ok{background:#064e3b55;border-color:#05966977;color:#6ee7b7}
+.msg.err{background:#7f1d1d55;border-color:#dc262677;color:#fca5a5}
+.msg.warn{background:#78350f55;border-color:#d9770677;color:#fcd34d}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.box{background:#0b1628;border:1px solid #243752;border-radius:11px;padding:13px}
+.box p{margin:0 0 12px;color:var(--mut);font-size:12.5px}
+.sub{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.parts{margin-top:12px;border:1px solid #243752;border-radius:10px;overflow:hidden;max-height:300px;overflow-y:auto}
+.prow{display:grid;grid-template-columns:1fr 110px 78px;gap:8px;align-items:center;padding:8px 11px;border-bottom:1px solid #1d2c43;font-size:12.5px}
+.prow:last-child{border-bottom:0}
+.prow:nth-child(odd){background:#0c182b}
+.prow span:nth-child(2){color:var(--mut);text-align:right}
+.prow a{color:#7dd3fc;text-align:right;text-decoration:none;font-weight:600}
+.prow a:hover{color:#bae6fd}
+.lock{color:#64748b;text-align:right;font-size:11px}
+@media(max-width:640px){.tabs{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.prow{grid-template-columns:1fr 86px 70px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div><h1>ZXHN Z500 <span>Bootweb v2</span></h1><p class="sub">ZX279128S · 独立裸机维护台 · NAND 128 MiB</p></div>
+<button class="ghost" onclick="load()">刷新状态</button>
+</header>
+
+<section class="status card">
+<div class="chips">
+<span class="chip">当前启动<b id="slot">-</b></span>
+<span class="chip">Slot1 原厂<b id="s1">-</b></span>
+<span class="chip">Slot2 ZWRT<b id="s2">-</b></span>
+<span class="chip">Slot1 备份<b id="b1">-</b></span>
+<span class="chip">元数据<b id="seq">-</b></span>
+<span class="chip">IP<b id="ip">-</b></span>
+</div>
+<div class="logline"><span>最近操作</span><b id="logline">-</b><button class="ghost" onclick="reboot()" style="margin-left:auto">重启设备</button></div>
+</section>
+
+<nav class="tabs">
+<button data-tab="up" class="on">升级 ZWRT</button>
+<button data-tab="slot">启动切换</button>
+<button data-tab="bak">分区备份</button>
+<button data-tab="self">Bootweb 自升级</button>
+</nav>
+
+<section class="card tab on" id="tab-up">
+<h2>安装 / 升级 ZWRT</h2>
+<p class="hint">直接选择编译生成的 <code>*-squashfs-sysupgrade.bin</code> 原文件。适用于原厂 → ZWRT 安装和 ZWRT 升级；写入 openwrt、kernel2 与 Slot2 版本头，不擦除 rootfs_data，保留配置。</p>
+<input type="file" id="fw" accept=".bin">
+<label class="row"><input type="checkbox" id="upReboot" checked>刷写完成后自动重启</label>
+<button class="primary" id="upBtn" onclick="upgrade()">开始升级</button>
+<div class="prog" id="upProg"><i></i></div>
+<div class="msg" id="upMsg"></div>
+</section>
+
+<section class="card tab" id="tab-slot">
+<h2>启动槽切换</h2>
+<div class="grid2">
+<div class="box"><h3>Slot 1 · 原厂固件</h3><p>写回 512 B 版本头到 Slot1 提交块，重启后由 cspboot 优先选择原厂。需要元数据中已有原厂版本头备份。</p><button class="primary warnbtn" onclick="sw('stock')">切换到原厂</button></div>
+<div class="box"><h3>Slot 2 · ZWRT</h3><p>擦除 Slot1 提交块，重启后由 cspboot 选择 Slot2。切换前会校验 Slot2 的 kernel 与 fs 副本 CRC。</p><button class="primary" onclick="sw('zwrt')">切换到 ZWRT</button></div>
+</div>
+<div class="msg" id="slotMsg"></div>
+<div class="sub">
+<h3>补传原厂 Slot1 版本头</h3>
+<p class="hint">元数据丢失时，可上传 512 字节 <code>vhdr-s1-stock.bin</code>；上传前会用当前 kernel1 校验其 CRC。</p>
+<input type="file" id="v1" accept=".bin">
+<button class="primary" id="v1Btn" onclick="sendV1()">上传版本头</button>
+<div class="prog" id="v1Prog"><i></i></div>
+<div class="msg" id="v1Msg"></div>
+</div>
+</section>
+
+<section class="card tab" id="tab-bak">
+<h2>分区备份</h2>
+<p class="hint">只读读取整片 NAND。整片备份为 <code>.bwbak</code>（128 MiB + 8 KiB 校验尾），可用 <code>verify_bwbak.py</code> 校验并提取任意分区。</p>
+<a class="btn" href="/api/backup/full">下载整片备份（约 128 MiB）</a>
+<div class="parts" id="parts"><div class="prow"><span>正在加载分区表…</span><span></span><span></span></div></div>
+</section>
+
+<section class="card tab" id="tab-self">
+<h2>Bootweb 自升级</h2>
+<p class="hint">上传 <code>bootweb-v2-slotc.bin</code>（ZSWC v2，2 KiB 头 + payload）。先写后续块并回读校验，最后才提交首块头页，不触碰元数据区。重启时按住 reset 进入槽 C。</p>
+<input type="file" id="bw" accept=".bin">
+<label class="row"><input type="checkbox" id="bwReboot">写入完成后自动重启</label>
+<button class="primary" id="bwBtn" onclick="selfup()">写入槽 C</button>
+<div class="prog" id="bwProg"><i></i></div>
+<div class="msg" id="bwMsg"></div>
+</section>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let S={},partsLoaded=false,busy=false;
+function setText(id,t){$(id).textContent=t}
+function fmt(n){if(n>=1048576)return (n/1048576).toFixed(1)+' MiB';if(n>=1024)return (n/1024).toFixed(0)+' KiB';return n+' B'}
+function showMsg(el,cls,txt){el.className='msg '+cls;el.style.display='block';el.textContent=txt}
+async function load(){
+ if(busy)return;
+ try{
+  const [s,l]=await Promise.all([fetch('/api/status').then(r=>r.json()),fetch('/api/logs').then(r=>r.json())]);
+  S=s;
+  setText('slot',s.active_slot==='stock'?'原厂 (Slot 1)':(s.active_slot==='zwrt'?'ZWRT (Slot 2)':s.active_slot));
+  const b1=$('s1');b1.textContent=s.slot1_vhdr?'有效':'无效';b1.className=s.slot1_vhdr?'ok':'no';
+  const b2=$('s2');b2.textContent=s.slot2_vhdr?'有效':'无效';b2.className=s.slot2_vhdr?'ok':'no';
+  const b3=$('b1');b3.textContent=s.slot1_backup?'已备份':'无';b3.className=s.slot1_backup?'ok':'no';
+  setText('seq',s.meta_seq);setText('ip',s.ip);
+  setText('logline',(l.last_msg||'-')+' (op='+l.last_op+', rc='+l.last_rc+')');
+ }catch(e){setText('logline','无法连接 bootweb');}
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+ document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));$('tab-'+b.dataset.tab).classList.add('on');
+ if(b.dataset.tab==='bak'&&!partsLoaded)loadParts();
+});
+async function loadParts(){
+ try{
+  const j=await fetch('/api/partitions').then(r=>r.json());
+  let h='';
+  for(const r of j.regions){
+   h+='<div class="prow"><span>'+r.name+'</span><span>'+fmt(r.size)+'</span>'+
+      '<a href="/api/backup/part/'+encodeURIComponent(r.name)+'">下载</a></div>';
+  }
+  $('parts').innerHTML=h;partsLoaded=true;
+ }catch(e){$('parts').innerHTML='<div class="prow"><span>加载失败</span><span></span><span></span></div>'}
+}
+function progress(url,file,prog,msg,btn,doneCb){
+ if(!file){showMsg(msg,'err','请先选择文件');return}
+ busy=true;
+ if(btn)btn.disabled=true;
+ prog.style.display='block';prog.firstElementChild.style.width='0%';
+ msg.style.display='none';
+ const x=new XMLHttpRequest();x.open('POST',url);x.timeout=600000;
+ x.setRequestHeader('Content-Type','application/octet-stream');
+ x.upload.onprogress=e=>{
+  if(e.lengthComputable){const p=Math.min(90,e.loaded/e.total*90);prog.firstElementChild.style.width=p+'%';
+   if(e.loaded===e.total)showMsg(msg,'warn','上传完成，正在校验并写入 Flash，请勿断电…');
+  }
+ };
+ x.onload=()=>{
+  busy=false;
+  if(btn)btn.disabled=false;
+  let j={};try{j=JSON.parse(x.responseText)}catch(e){}
+  if(x.status===200&&j.ok){
+   prog.firstElementChild.style.width='100%';
+   if(doneCb)doneCb(j);else showMsg(msg,'ok','操作成功');
+   load();
+  }else{
+   showMsg(msg,'err','失败：'+(j.error||('HTTP '+x.status))+(j.rc!==undefined?' (rc='+j.rc+')':''));
+   load();
+  }
+ };
+ x.onerror=()=>{busy=false;if(btn)btn.disabled=false;showMsg(msg,'err','网络错误或连接中断')};
+ x.ontimeout=()=>{busy=false;if(btn)btn.disabled=false;showMsg(msg,'err','请求超时')};
+ x.send(file);
+}
+function upgrade(){
+ const f=$('fw').files[0];if(!f)return showMsg($('upMsg'),'err','请先选择 sysupgrade 固件');
+ if(!confirm('确认使用 '+f.name+' 升级 ZWRT？写入期间请勿断电。'))return;
+ const rb=$('upReboot').checked;
+ progress('/api/upgrade/zwrt'+(rb?'?reboot=1':''),f,$('upProg'),$('upMsg'),$('upBtn'),j=>{
+  showMsg($('upMsg'),'ok','升级成功：openwrt '+fmt(j.root_len)+'，kernel '+fmt(j.kernel_len)+(j.switch_from_stock?'，已从原厂切换至 ZWRT':'')+(j.reboot?'，设备即将重启…':''));
+ });
+}
+async function post(url,msg){msg.className='msg warn';msg.style.display='block';msg.textContent='正在校验并执行，请稍候…';try{const r=await fetch(url,{method:'POST'});const j=await r.json();if(r.ok&&j.ok)return j;throw new Error(j.error||('HTTP '+r.status))}catch(e){showMsg(msg,'err','失败：'+e.message);return null}}
+async function sw(which){
+ const name=which==='stock'?'原厂固件 (Slot 1)':'ZWRT (Slot 2)';
+ if(!confirm('确认切换到 '+name+' 并重启？'))return;
+ const m=$('slotMsg');
+ busy=true;const j=await post('/api/switch/'+which+'?reboot=1',m);busy=false;
+ if(j&&j.ok)showMsg(m,'ok','已提交，设备即将重启并启动 '+name+'…');
+ load();
+}
+function sendV1(){
+ progress('/api/slot1-vhdr',$('v1').files[0],$('v1Prog'),$('v1Msg'),$('v1Btn'),()=>showMsg($('v1Msg'),'ok','Slot1 原厂版本头已备份到元数据'));
+}
+function selfup(){
+ const f=$('bw').files[0];if(!f)return showMsg($('bwMsg'),'err','请先选择槽 C 镜像 bootweb-v2-slotc.bin');
+ if(!confirm('确认把 '+f.name+' 写入槽 C？写入期间请勿断电。'))return;
+ const rb=$('bwReboot').checked;
+ progress('/api/bootweb/upgrade'+(rb?'?reboot=1':''),f,$('bwProg'),$('bwMsg'),$('bwBtn'),j=>{
+  showMsg($('bwMsg'),'ok','槽 C 已更新（'+fmt(j.slotc_written)+'，CRC '+(j.payload_crc32>>>0).toString(16)+'）'+(rb?'，设备即将重启；重启时按住 reset 进入槽 C…':''));
+ });
+}
+async function reboot(){if(!confirm('确认只重启设备，不修改启动槽？'))return;const m=document.querySelector('.status .logline');try{await fetch('/api/reboot',{method:'POST'});alert('设备正在重启')}catch(e){alert('请求失败')}}
+load();setInterval(load,5000);
+</script>
+</body></html>

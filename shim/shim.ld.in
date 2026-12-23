@@ -1,0 +1,12 @@
+ENTRY(shim_entry)
+SECTIONS {
+    . = @BASE@;
+    .text : { KEEP(*(.text.entry)) *(.text .text.*) }
+    .rodata : { *(.rodata .rodata.*) }
+    .data : { *(.data .data.*) }
+    . = ALIGN(16);
+    __bss_start = .;
+    .bss (NOLOAD) : { *(.bss .bss.*) *(COMMON) }
+    __bss_end = .;
+    /DISCARD/ : { *(.eh_frame*) *(.ARM.exidx*) *(.comment) *(.ARM.attributes) }
+}

@@ -1,0 +1,12 @@
+# Build outputs
+bootweb-v2/build/
+shim/build/
+bootweb-v2/include/bw_ui_gz.h
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+*.swp
+*~
+__pycache__/
+*.pyc

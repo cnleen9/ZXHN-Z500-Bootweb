@@ -1,0 +1,145 @@
+# ZXHN Z500 Bootweb
+
+面向 **ZXHN Z500（ZX279128S）** 的独立裸机恢复/刷写程序（bootweb v2）、P3 引导 shim 与配套工具/文档。
+
+Bootweb 不依赖原厂 U-Boot 的网络和存储代码：自带 ZX279128S SPI-NAND、GMAC/PHY/MDMA、lwIP、HTTP 服务、白名单 Flash 写入和备份能力，可在原厂 U-Boot 不工作的情况下通过槽 C 冷启动，用于原厂固件恢复、ZWRT 刷写/升级、分区备份和原厂 ↔ ZWRT 切换。
+
+> ⚠️ 本项目的写入路径只允许固定白名单区域，但刷机仍有风险。首次操作前请完整阅读 [docs/installation.md](docs/installation.md) 并做好整片备份。仅适用于已确认硬件布局的 ZXHN Z500 / ZX279128S + W25N01GV 128 MiB SPI-NAND，不要用于其他机型。
+
+## 功能概览
+
+- **独立裸机运行**：不依赖 U-Boot API；通过 P3 shim 从槽 C 冷启动，或由 U-Boot TFTP 加载到 RAM（`0x43000000`）运行。
+- **原生硬件驱动**：zx-qspi + Winbond W25N01GV SPI-NAND 读写/擦除；GMAC/PHY/MDMA 网络驱动；串口控制台与 `bw_*` 命令。
+- **网络管理面**：lwIP 2.x，当前为 **WAN 口 DHCP 客户端 + HTTP :80**（固定 LAN-only `192.168.1.1` 尚未切换）；进入时蓝灯 200 ms 闪烁，网络/HTTP 就绪后蓝灯长亮。
+- **标准固件直接升级**：直接上传标准 `*-squashfs-sysupgrade.bin`，不新增专用包装格式；校验 `CONTROL` 板型、kernel uImage、rootfs squashfs 等后写入 `openwrt → kernel2 → slot2_vhdr`。
+- **整片/分区备份**：`GET /api/backup/full` 下载 `.bwbak`（128 MiB + 8 KiB footer，16 区域表 + 1024 块 CRC）；`GET /api/backup/part/<name>` 单分区流式下载；主机工具 `bootweb-v2/tools/verify_bwbak.py` 可验证并提取分区。
+- **原厂 ↔ ZWRT 切换**：备份/恢复 Slot 1 版本头（`BWMETA`），写回/擦除 Slot 1 提交块，切换前做 kernel/fs CRC 预检。
+- **bootweb 自升级**：上传 ZSWC v2 槽 C 镜像到 `/api/bootweb/upgrade`；校验头/payload CRC，先写后续块并回读，最后写首块头页；不触碰 `BWMETA`；中途断电由 shim 自动回退槽 B。
+- **中文精简 Web UI**：单页 HTML（gzip 约 5.6 KiB），支持上传进度、状态/日志、分区下载、启动切换和自升级。
+- **安全约束**：16 个固定 Flash 区域白名单 + 编译期静态断言 + 运行时布局自检 + 擦除/写入原语对齐与边界检查。
+
+## 仓库结构
+
+```text
+.
+├── bootweb-v2/              # 裸机 bootweb v2 源码与工具
+│   ├── src/                 # 裸机 C 源码（启动、SPI-NAND、GMAC/PHY、lwIP、HTTP、升级、备份）
+│   ├── include/             # 头文件与 lwIP 配置
+│   ├── web/index.html       # 中文单页 Web UI
+│   ├── tests/host_tests.c   # 主机侧布局/解析/备份单元测试
+│   ├── tools/               # build_wsl.sh、test_host.sh、build_ui.py、mk_zswc.py、verify_bwbak.py
+│   └── third_party/lwip/    # lwIP 2.x（保留上游 COPYING）
+├── shim/                    # P3 chain-load shim 源码与打包脚本
+│   ├── shim_p3_bootweb.c    # reset / 串口 'b' 门控、槽 C 校验、槽 B 回退
+│   ├── shim.ld.in
+│   ├── build_shim.sh
+│   └── pack_mtd1_block1.py  # 打包 2 KiB 原厂头页 + 4 KiB shim 页
+├── tools/
+│   └── flash_bootweb_uboot.py  # 通过原厂 U-Boot 串口/TFTP 刷槽 C + shim 的辅助脚本
+├── docs/
+│   ├── installation.md      # 从原厂固件刷入 bootweb（含校验与失败回退）
+│   ├── architecture.md      # 引导链、mtd1/槽 B/槽 C、cspboot 双槽规则
+│   ├── bootweb-v2.md        # bootweb 功能、Flash 布局、HTTP API、升级/备份/自升级
+│   ├── safety.md            # 写入安全审查与残余风险
+│   └── testing.md           # 测试流程、验收项与实机结果
+├── LICENSE                  # GPL-2.0-only（第三方 lwIP 见其自身 COPYING）
+└── README.md
+```
+
+## 发布产物（Release）
+
+Release 中提供以下可直接刷写的二进制及校验文件：
+
+| 文件 | 大小 | 用途 |
+|---|---:|---|
+| `bootweb-v2-slotc.bin` | 114,794 B（`0x1c06a`） | 槽 C 正式镜像（ZSWC v2，2 KiB 头 + 裸 payload） |
+| `bootweb-v2-dev.bin` | 112,746 B（`0x1b86a`） | 裸 payload，供 U-Boot `tftp 0x43000000` + `go 0x43000000` RAM 运行/备份 |
+| `mtd1-block1-serial.bin` | 6,144 B（`0x1800`） | `mtd1` block1 打包文件：原厂 `128s` 头页 + 4 KiB P3 shim 页，支持 reset / 串口 `b` 进入槽 C |
+
+每个 release 同时附带 `SHA256SUMS` 和打包压缩包；请以 release 页面附件与 `SHA256SUMS` 为准。当前版本的构建标识为 `v2-stage-b`：
+
+- `bootweb-v2-slotc.bin`：SHA256 `921FAF350083E1F0BBF8423CDDC536E4A57B9A97E392705F562B8879B97E31A2`，payload 长度 `0x1b86a`，payload CRC32 `0x25db9559`，头 CRC32 `0x3b5b3629`
+- `bootweb-v2-dev.bin`：SHA256 `B2D7ABF9082A319A2E6C9398DC369958979170A75B486E0E972AC9BA8A979B92`，CRC32 `0x25db9559`
+- `mtd1-block1-serial.bin`：SHA256 `15BAC9AA92289152E01123F957650B09575FA3EC381280FC16622E6F48CFB225`，CRC32 `0x87b4202a`
+
+## 快速开始
+
+### 1. 从原厂固件首次刷入
+
+完整步骤、擦写边界、校验命令和失败回退见 [docs/installation.md](docs/installation.md)。要点：
+
+1. 原厂 U-Boot 下先只读确认槽 B 头 `128s` 且 payload CRC32 为 `0x5523f32e`；
+2. 用 `bootweb-v2-dev.bin` RAM 启动一次 bootweb，下载并校验整片 `.bwbak` 备份；
+3. **先写槽 C，`cmp.b` 通过后再写 `mtd1` block1 shim，`cmp.b` 通过后才重启**；
+4. 刷完后默认上电仍走槽 B 原厂启动；按住 reset 上电，或 shim 提示 `press 'b'` 时 2 秒内串口发送 `b`，才进入槽 C bootweb。
+
+### 2. 主机侧校验与测试
+
+```sh
+# 校验整片备份，并可选导出分区
+python3 bootweb-v2/tools/verify_bwbak.py z500-full.bwbak --list
+python3 bootweb-v2/tools/verify_bwbak.py z500-full.bwbak --extract mtd1_bootloader mtd1.bin
+
+# 主机单元测试（可选传入真实 sysupgrade 固件做解析测试）
+sh bootweb-v2/tools/test_host.sh [path/to/squashfs-sysupgrade.bin ...]
+```
+
+### 3. 构建 bootweb
+
+需要 ARMv7 musl 交叉工具链（开发时使用 ZWRT/OpenWrt `arm-openwrt-linux-gcc`）、`python3` 与主机 `gcc`。默认工具链路径为 `bootweb-v2/tools/build_wsl.sh` 中的 `/root/zwrt/...`，可通过 `TC=...` 覆盖：
+
+```sh
+TC=/path/to/arm-openwrt-linux/bin sh bootweb-v2/tools/build_wsl.sh
+```
+
+产物位于 `bootweb-v2/build/`：
+
+- `bootweb-v2-dev.bin`：裸 payload
+- `bootweb-v2-slotc.bin`：`ZSWC v2` 槽 C 镜像（2 KiB 头 + payload）
+
+### 4. 构建 shim 并打包 mtd1 block1
+
+```sh
+TC=/path/to/arm-openwrt-linux/bin sh shim/build_shim.sh
+python3 shim/pack_mtd1_block1.py hdr_page.bin shim/build/shim_flash_bootweb.bin mtd1-block1-serial.bin
+```
+
+`hdr_page.bin` 为原厂 `mtd1` 的 `0x20000..0x207ff` 2 KiB 头页（要求 `+0x10` 为 `128s`），可从刷前 `.bwbak` 的 `mtd1_bootloader` 提取或从槽 B `0x7f00000` 读取。`pack_mtd1_block1.py` 将 shim 填充到 4 KiB 后与头页拼成 6,144 B 的 `mtd1-block1-serial.bin`。
+
+### 5. 使用辅助脚本刷写（可选）
+
+`tools/flash_bootweb_uboot.py` 封装了第 2 步之后的 U-Boot 串口 + TFTP 流程（**不做首次整片备份**，请先按安装文档完成备份并核对文件哈希）：
+
+```powershell
+$env:Z500_BOOT_PASSWORD = '<原厂 boot-mode 密码>'
+python tools/flash_bootweb_uboot.py `
+  --port COM7 --password $env:Z500_BOOT_PASSWORD `
+  --ipaddr 192.168.10.244 --serverip 192.168.10.128 `
+  --slotc D:\tftp\bootweb-v2-slotc.bin `
+  --shim D:\tftp\mtd1-block1-serial.bin
+```
+
+启动脚本后再给设备上电；脚本会等待 `Press 1` 提示并自动完成槽 C → shim 的写入、回读、`cmp.b` 和 `b` 键进入 bootweb。任何一步校验失败会 `BAIL` 退出，此时不要重启设备，按安装文档排查。
+
+## 文档索引
+
+| 文档 | 内容 |
+|---|---|
+| [docs/installation.md](docs/installation.md) | 从原厂固件刷入 bootweb：文件校验、整片备份、写入边界、分步命令、刷后验收、失败回退/BTL# 救砖边界 |
+| [docs/architecture.md](docs/architecture.md) | SPL → shim → 槽 B/槽 C 引导链、mtd1/槽 B/槽 C 结构、cspboot 双槽选择规则 |
+| [docs/bootweb-v2.md](docs/bootweb-v2.md) | bootweb v2 功能、Flash 区域白名单、HTTP API、sysupgrade 解析、`.bwbak`、自升级设计 |
+| [docs/safety.md](docs/safety.md) | 写入路径安全审查、布局断言、BWMETA 回读校验、残余风险 |
+| [docs/testing.md](docs/testing.md) | 主机单测、RAM/冷启动、备份测速、sysupgrade、槽切换、自升级测试流程与实机结果 |
+
+## 当前状态与已知限制
+
+- 已在 ZXHN Z500 真机验证：槽 B 默认原厂启动、槽 C 冷启动进入 bootweb、WAN DHCP + HTTP、整片/单分区备份、标准 sysupgrade 写入 Slot 2、Slot 1 版本头备份、原厂 ↔ ZWRT 切换、槽 C 自升级、蓝灯指示和高 SPI 时钟。
+- **网络管理面当前为 WAN DHCP 客户端**，从串口日志确认获得的 IP；固定 `192.168.1.1/24` + DHCP Server 的 LAN-only 模式尚未切换。
+- bootweb 冷启动不依赖原厂 U-Boot 网络初始化；PHY 厂商初始化、SPI 时钟和 LED 由 bootweb 自己完成。
+- 不提供对未验证硬件/其他 Flash 型号的兼容性保证；写入接口只接受白名单固定区域，没有任意偏移写接口。
+
+## 许可与致谢
+
+- 本项目自有代码：`GPL-2.0-only`，见 [LICENSE](LICENSE)。
+- `bootweb-v2/third_party/lwip/` 为 lwIP 2.x，遵循其目录内 `COPYING` 许可。
+- 感谢 ZWRT 社区与相关开源工作对 ZX279128S 平台适配的贡献。
