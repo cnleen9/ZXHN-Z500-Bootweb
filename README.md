@@ -9,6 +9,7 @@ Bootweb 不依赖原厂 U-Boot 的网络和存储代码：自带 ZX279128S SPI-N
 ## 兼容范围
 
 - **已实机验证**：ZXHN Z500（ZX279128S + Winbond W25N01GV 128 MiB SPI-NAND），对应 ZWRT 板型 `zte_zxhn-z500`。
+- **原厂固件**：支持 ZXHN Z500 原厂固件——保留槽 B → 原厂 stage2/U-Boot → 原厂 Linux 的正常启动链，支持从原厂固件刷入 bootweb、启动原厂固件以及从 ZWRT 切回原厂；bootweb 不修改原厂 `kernel1` / `rootfs` 分区。其他 Z50X 机型需先确认原厂分区布局。
 - **理论兼容**：中兴 Z50X 系列机型。未实机验证的 Z50X 机型需确认 Flash 型号/容量、分区布局、`mtd1` 头页和 cspboot 双槽结构后再刷写，不保证开箱即用。
 - **固件兼容**：安装/升级/切换面向 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 仓库生成的 Z50X 系列标准 `*-squashfs-sysupgrade.bin`（当前实机验证 ZXHN Z500 固件）。
 - **明确不支持**：硬件布局或 Flash 未确认的其他机型；不同机型的 `.bwbak`、`mtd1` block1 镜像和 bootweb 镜像不要混用。
