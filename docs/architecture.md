@@ -114,7 +114,7 @@ Z500 原厂 cspboot 根据 Slot 1 / Slot 2 版本头（`vendor_header`）选择�
 
 - 调试串口：`115200 8N1`（实际端口号随主机枚举，例如 `COM7`）。
 - 进入槽 C 的两种方式：
-  1. 按住 reset（GPIO0 line 6，低有效）上电/复位；
+  1. 按住 reset（GPIO0 line 6，低有效）上电/复位并保持约 2 秒，直到串口打印 `RESET PRESSED` / `probing slot C bootweb` 再松开（shim 启动后约 2 秒内连续采样 5 次，至少 4 次检测到低电平才判定按下）；
   2. 正常上电，在 shim 打印 `press 'b' for slot C bootweb (waiting)...` 后约 2 秒窗口内通过串口发送 `b` / `B`。
 - 不按键、不发 `b`：shim 打印 `no key -> skip slot C, use slot B`，回到原厂 stage2。
 - bootweb LED：蓝灯为 GPIO0 line 12（低有效）。进入 bootweb 后蓝灯 200 ms 间隔闪烁；网络与 HTTP 初始化成功后停止闪烁并长亮。

@@ -71,7 +71,7 @@ Release 中提供以下可直接刷写的二进制及校验文件：
 1. 原厂 U-Boot 下先只读确认槽 B 头 `128s` 且 payload CRC32 为 `0x5523f32e`；
 2. 用 `bootweb-v2-dev.bin` RAM 启动一次 bootweb，下载并校验整片 `.bwbak` 备份；
 3. **先写槽 C，`cmp.b` 通过后再写 `mtd1` block1 shim，`cmp.b` 通过后才重启**；
-4. 刷完后默认上电仍走槽 B 原厂启动；按住 reset 上电，或 shim 提示 `press 'b'` 时 2 秒内串口发送 `b`，才进入槽 C bootweb；
+4. 刷完后默认上电仍走槽 B 原厂启动；按住 reset 上电/复位并保持约 2 秒（直到串口打印 `RESET PRESSED` / `probing slot C bootweb`），或 shim 提示 `press 'b'` 后约 2 秒内串口发送 `b`，才进入槽 C bootweb；
 5. 原厂 U-Boot 的 boot-mode 密码为 `5cE080@fyBD`（适用于 ZXHN Z500 原厂固件；若设备版本不同，以实际提示/备份资料为准）。
 
 ### 2. 主机侧校验与测试

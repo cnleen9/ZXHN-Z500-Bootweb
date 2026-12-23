@@ -4,7 +4,7 @@
 适用范围：ZXHN Z500（ZX279128S），当前由原厂固件（Slot 1）启动。  
 刷写入口：原厂 U-Boot 串口 + TFTP；原厂 Linux 系统无需安装任何组件。
 
-> 刷入后的默认行为：**正常上电/复位仍走槽 B 的原厂 stage2 → 原厂 U-Boot → 原厂 Linux**，不会改变原厂启动结果；只有在启动时按住 reset，或在 shim 的 `press 'b'` 窗口（约 2 秒）内从串口发送 `b`，才会校验并进入槽 C 的 bootweb。
+> 刷入后的默认行为：**正常上电/复位仍走槽 B 的原厂 stage2 → 原厂 U-Boot → 原厂 Linux**，不会改变原厂启动结果；只有在启动时按住 reset 约 2 秒，或在 shim 的 `press 'b'` 窗口（约 2 秒）内从串口发送 `b`，才会校验并进入槽 C 的 bootweb。
 
 ---
 
@@ -296,7 +296,7 @@ reset
 
 两种进入方式任选其一：
 
-- **物理 reset 键**：按住 reset 上电/复位，shim 检测到 reset 按住后进入 `probing slot C bootweb`；
+- **物理 reset 键**：按住 reset 上电/复位并保持约 2 秒，直到串口打印 `RESET PRESSED` / `probing slot C bootweb` 再松开（shim 启动后约 2 秒内连续采样 5 次，至少 4 次为低电平才判定按下）；
 - **串口按键**：正常上电，在 shim 打印 `press 'b' for slot C bootweb (waiting)...` 后约 2 秒窗口内，从串口发送字符 `b`。
 
 预期串口日志关键点：
