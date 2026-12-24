@@ -24,17 +24,20 @@
 #define BW_NAND_OOB_SIZE     64u
 #define BW_NAND_PAGES_PER_BLOCK (BW_FLASH_BLOCK_SIZE / BW_NAND_PAGE_SIZE)
 
-/* Slot C layout (docs/12 §2.1, corrected 2026-12-22):
- * BWMETA needs one full 128 KiB erase block, so it sits at the last aligned
- * block 0x7ee0000-0x7f00000. Payload capacity is therefore 0xdf800
- * (0x7e00000 + 0xe0000 - 0x800 = 0x7edf800, image ends before BWMETA). */
-#define BW_SLOTC_OFFSET      0x07e00000u
-#define BW_SLOTC_SIZE        0x00100000u
-#define BW_SLOTC_HDR_OFFSET  0x07e00000u
+/* Slot C layout (updated for P3 v4 shim):
+ *   0x07e00000..0x07ebffff  custom U-Boot A/B copies (BWUB, protected)
+ *   0x07ec0000..0x07edffff  bootweb ZSWC v2 image (one 128 KiB block, writable)
+ *   0x07ee0000..0x07efffff  BWMETA (one 128 KiB block)
+ * Payload capacity for bootweb is 0x1f800 (0x20000 - 0x800 header). */
+#define BW_SLOTC_UBOOT_OFFSET 0x07e00000u
+#define BW_SLOTC_UBOOT_SIZE   0x000c0000u
+#define BW_SLOTC_OFFSET      0x07ec0000u
+#define BW_SLOTC_SIZE        0x00020000u
+#define BW_SLOTC_HDR_OFFSET  0x07ec0000u
 #define BW_SLOTC_HDR_SIZE    0x00000800u
-#define BW_SLOTC_PAYLOAD_OFFSET 0x07e00800u
-#define BW_SLOTC_PAYLOAD_MAX 0x000df800u
-#define BW_SLOTC_IMAGE_SIZE  0x000e0000u /* header + payload, excludes metadata */
+#define BW_SLOTC_PAYLOAD_OFFSET 0x07ec0800u
+#define BW_SLOTC_PAYLOAD_MAX 0x0001f800u
+#define BW_SLOTC_IMAGE_SIZE  0x00020000u /* header + payload, excludes metadata */
 #define BW_BWMETA_OFFSET     0x07ee0000u
 #define BW_BWMETA_SIZE       0x00020000u
 

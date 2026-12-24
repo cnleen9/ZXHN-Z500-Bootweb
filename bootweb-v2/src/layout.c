@@ -10,14 +10,19 @@ _Static_assert(BW_SLOTC_HDR_OFFSET + BW_SLOTC_HDR_SIZE == BW_SLOTC_PAYLOAD_OFFSE
                "slot C payload offset mismatch");
 _Static_assert(BW_SLOTC_PAYLOAD_OFFSET + BW_SLOTC_PAYLOAD_MAX == BW_BWMETA_OFFSET,
                "slot C payload would reach BWMETA");
-_Static_assert(BW_SLOTC_HDR_SIZE + BW_SLOTC_PAYLOAD_MAX == BW_SLOTC_IMAGE_SIZE,
-               "slot C image size mismatch");
 _Static_assert(BW_SLOTC_OFFSET + BW_SLOTC_IMAGE_SIZE == BW_BWMETA_OFFSET,
-               "slot C image crosses into BWMETA");
-_Static_assert(BW_SLOTC_IMAGE_SIZE + BW_BWMETA_SIZE == BW_SLOTC_SIZE,
-               "slot C reservation mismatch");
+               "slot C bootweb crosses into BWMETA");
+_Static_assert(BW_SLOTC_HDR_SIZE + BW_SLOTC_PAYLOAD_MAX == BW_SLOTC_IMAGE_SIZE,
+               "bootweb image size mismatch");
+_Static_assert(BW_SLOTC_UBOOT_OFFSET + BW_SLOTC_UBOOT_SIZE == BW_SLOTC_OFFSET,
+               "slot C U-Boot area crosses into bootweb block");
+_Static_assert(BW_SLOTC_UBOOT_OFFSET == 0x07e00000u &&
+               BW_SLOTC_UBOOT_SIZE == 0x000c0000u,
+               "slot C U-Boot A/B reservation mismatch");
 _Static_assert(BW_BWMETA_OFFSET + BW_BWMETA_SIZE == 0x07f00000u,
                "BWMETA end mismatch");
+_Static_assert(BW_SLOTC_OFFSET + BW_SLOTC_IMAGE_SIZE + BW_BWMETA_SIZE ==
+               0x07f00000u, "slot C bootweb/BWMETA reservation mismatch");
 _Static_assert((BW_BWMETA_OFFSET & (BW_FLASH_BLOCK_SIZE - 1u)) == 0u,
                "BWMETA not block aligned");
 _Static_assert(BW_BWMETA_SIZE == BW_FLASH_BLOCK_SIZE,
@@ -49,7 +54,8 @@ static const struct bw_flash_region regions[] = {
     { "slot2_vhdr",      0x033e0000u, 0x00020000u, BW_REGION_WRITABLE, BW_WRITE_GENERIC },
     { "openwrt",         0x03400000u, 0x00800000u, BW_REGION_WRITABLE, BW_WRITE_GENERIC },
     { "rootfs_data",     0x03c00000u, 0x04200000u, BW_REGION_PROTECTED, 0 },
-    { "slot_c_image",    0x07e00000u, 0x000e0000u, BW_REGION_WRITABLE | BW_REGION_HIDDEN, BW_WRITE_SLOTC },
+    { "slot_c_uboot",    0x07e00000u, 0x000c0000u, BW_REGION_PROTECTED | BW_REGION_HIDDEN, 0 },
+    { "slot_c_bootweb",  0x07ec0000u, 0x00020000u, BW_REGION_WRITABLE | BW_REGION_HIDDEN, BW_WRITE_SLOTC },
     { "bwmeta",          0x07ee0000u, 0x00020000u, BW_REGION_WRITABLE | BW_REGION_HIDDEN, BW_WRITE_META },
     { "slot_b",          0x07f00000u, 0x00100000u, BW_REGION_PROTECTED | BW_REGION_HIDDEN, 0 },
 };

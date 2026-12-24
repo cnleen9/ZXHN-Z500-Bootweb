@@ -1,9 +1,16 @@
 #!/bin/sh
-# Build the P3 bootweb chain-load shim for ZX279128S (ZTE Z500).
-# It is linked at 0x47F00000, where SPL copies the mtd1 stage2 payload.
+# Build the P3 chain-load shim for ZX279128S (ZTE Z500).
 #
-# Toolchain path can be overridden:
-#   TC=/path/to/arm-openwrt-linux/bin sh shim/build_shim.sh
+# Variants:
+#   flash          bootweb shim, linked 0x47F00000   -> shim_flash_bootweb.bin
+#   ramtest        bootweb shim RAM test, 0x43000000 -> shim_ramtest.bin
+#   uboot          A/B U-Boot selector shim, 0x47F00000 -> shim_flash_uboot.bin
+#   uboot-ramtest  A/B U-Boot shim RAM test, 0x43000000 -> shim_ramtest_uboot.bin
+#
+# Shortcuts:
+#   RAM_TEST=1 sh shim/build_shim.sh     # same as "ramtest"
+#   SHIM_VARIANT=uboot sh shim/build_shim.sh
+# Toolchain path can be overridden with TC=/path/to/bin.
 set -eu
 
 ROOT=$(cd "$(dirname "$0")" && pwd)
@@ -20,15 +27,46 @@ for t in "$CC" "$OBJCOPY" "$OBJDUMP"; do
     [ -x "$t" ] || { echo "missing tool: $t" >&2; exit 1; }
 done
 
-sed 's/@BASE@/0x47F00000/' "$ROOT/shim.ld.in" > "$OUT/shim_flash_bootweb.ld"
+VARIANT=${1:-${SHIM_VARIANT:-flash}}
+if [ "${RAM_TEST:-0}" = "1" ] && [ "$VARIANT" = "flash" ]; then
+    VARIANT=ramtest
+fi
 
-$CC -marm -march=armv7-a -mno-unaligned-access -mtune=cortex-a9 -mfloat-abi=soft \
-    -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -nostdlib -Os \
-    -Wall -Wextra \
-    -T "$OUT/shim_flash_bootweb.ld" "$ROOT/shim_p3_bootweb.c" -lgcc \
-    -o "$OUT/shim_flash_bootweb.elf"
-$OBJCOPY -O binary "$OUT/shim_flash_bootweb.elf" "$OUT/shim_flash_bootweb.bin"
+build_one() {
+    NAME=$1
+    SRC=$2
+    BASE=$3
+    EXTRA=$4
 
-ls -l "$OUT/shim_flash_bootweb.bin"
-sha256sum "$OUT/shim_flash_bootweb.bin"
-$OBJDUMP -h "$OUT/shim_flash_bootweb.elf" | sed -n '1,16p'
+    sed "s/@BASE@/$BASE/" "$ROOT/shim.ld.in" > "$OUT/$NAME.ld"
+
+    $CC -marm -march=armv7-a -mno-unaligned-access -mtune=cortex-a9 -mfloat-abi=soft \
+        -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -nostdlib -Os \
+        -Wall -Wextra $EXTRA \
+        -T "$OUT/$NAME.ld" "$ROOT/$SRC" -lgcc \
+        -o "$OUT/$NAME.elf"
+    $OBJCOPY -O binary "$OUT/$NAME.elf" "$OUT/$NAME.bin"
+
+    ls -l "$OUT/$NAME.bin"
+    sha256sum "$OUT/$NAME.bin"
+    $OBJDUMP -h "$OUT/$NAME.elf" | sed -n '1,16p'
+}
+
+case "$VARIANT" in
+    flash)
+        build_one shim_flash_bootweb shim_p3_bootweb.c 0x47F00000 ""
+        ;;
+    ram|ramtest)
+        build_one shim_ramtest shim_p3_bootweb.c 0x43000000 "-DRAM_TEST"
+        ;;
+    uboot)
+        build_one shim_flash_uboot shim_p3_uboot.c 0x47F00000 ""
+        ;;
+    uboot-ram|uboot-ramtest)
+        build_one shim_ramtest_uboot shim_p3_uboot.c 0x43000000 "-DRAM_TEST"
+        ;;
+    *)
+        echo "usage: $0 [flash|ramtest|uboot|uboot-ramtest] (or RAM_TEST=1 / SHIM_VARIANT=...)" >&2
+        exit 2
+        ;;
+esac

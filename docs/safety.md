@@ -13,7 +13,7 @@
 | `POST /api/switch/stock` | `slot1_commit 0x1ae0000` 写 512 B（先整块擦 128 KiB） | 固定区域 | BWMETA 中 Slot1 vhdr 已备份；按 `kernel1@0x700000` 预检 uImage magic 与 kernel CRC |
 | `POST /api/switch/zwrt` | 仅擦 `slot1_commit 0x1ae0000`（128 KiB） | 固定区域 | Slot2 vhdr + kernel2 CRC 预检；Slot2 fs copy CRC == `0xe1ba9911` |
 | `POST /api/slot1-vhdr` | 只写 `BWMETA`（`0x7ee0000` 128 KiB 内 4 KiB 追加记录） | 上传必须恰好 512 B | vhdr 结构、kernel1 uImage magic、kernel1 CRC |
-| `POST /api/bootweb/upgrade` | `slot_c_image 0x7e00000–0x7ee0000`（`0xe0000`，7 个 128 KiB 块） | 镜像 `0x800 < len ≤ 0xe0000`，payload ≤ `0xdf800` | `ZSWC v2` 头 CRC、board_id、payload CRC、payload 长度与上传长度严格相等 |
+| `POST /api/bootweb/upgrade` | `slot_c_bootweb 0x7ec0000–0x7ee0000`（`0x20000`，1 个 128 KiB 块） | 镜像 `0x800 < len ≤ 0x20000`，payload ≤ `0x1f800` | `ZSWC v2` 头 CRC、board_id、payload CRC、payload 长度与上传长度严格相等 |
 | `bw_meta_save()` | `BWMETA 0x7ee0000–0x7f00000`（1 个擦除块） | 32 × 4 KiB 记录，写两页 | 仅当 `bw_layout_write_allowed(..., BW_WRITE_META)` 通过；写后整条 4 KiB 回读比对 |
 | 备份下载 | 只读整片 / 分区 / 别名 | — | 只读路径，不写 NAND |
 
@@ -52,7 +52,7 @@
 
 ## 4. 验证结果
 
-- 主机单测：`sh tools/test_host.sh`；布局测试覆盖全部 16 个区域、受保护区域拒绝所有写类别、跨区/空洞/Flash 末尾溢出拒绝、槽 C 与 BWMETA 精确边界。
+- 主机单测：`sh tools/test_host.sh`；布局测试覆盖全部 17 个区域、受保护区域拒绝所有写类别、跨区/空洞/Flash 末尾溢出拒绝、槽 C 与 BWMETA 精确边界。
 - 交叉编译：`sh tools/build_wsl.sh`；构建脚本检查 payload 不超过 `0xdf800`。
 - 上板验证：bootweb 自升级写入、槽 C 回读逐字节一致、整片备份 footer 与 1024 块 CRC 全通过、真实 sysupgrade 刷写后 cspboot 校验 `verify kernel success` / `verify fs success`。
 - 曾发现并验证修复的硬件/驱动问题：冷启动 PHY 厂商初始化、SPI 高速时钟 bit20、蓝灯 GPIO0 line12；细节见 [testing.md](testing.md)。

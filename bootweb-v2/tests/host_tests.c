@@ -32,7 +32,7 @@ static void test_layout(void)
     unsigned n = 0, i, c;
     CHECK(bw_layout_self_check() == 0, "layout table self-check");
     regs = bw_layout_regions(&n);
-    CHECK(regs && n == 16u, "layout region count 16");
+    CHECK(regs && n == 17u, "layout region count 17");
     for (i = 0; i < n; i++) {
         uint32_t off = regs[i].offset, len = regs[i].size;
         CHECK(off <= BW_FLASH_SIZE && len <= BW_FLASH_SIZE - off,
@@ -77,11 +77,15 @@ static void test_layout(void)
     CHECK(!bw_layout_write_allowed(0x07f00000u, 0x20000u, BW_WRITE_GENERIC),
           "slot_b protected");
     CHECK(!bw_layout_write_allowed(0x07e00000u, 0x20000u, BW_WRITE_GENERIC),
-          "slot_c not generically writable");
-    CHECK(bw_layout_write_allowed(0x07e00000u, 0x000e0000u, BW_WRITE_SLOTC),
-          "slot_c service writable");
-    CHECK(!bw_layout_write_allowed(0x07e00000u, 0x000e0001u, BW_WRITE_SLOTC),
-          "slot_c cannot cross into metadata");
+          "slot_c_uboot not generically writable");
+    CHECK(!bw_layout_write_allowed(0x07e00000u, 0x000c0000u, BW_WRITE_SLOTC),
+          "slot_c_uboot never slot_c writable");
+    CHECK(bw_layout_write_allowed(0x07ec0000u, 0x00020000u, BW_WRITE_SLOTC),
+          "slot_c_bootweb service writable");
+    CHECK(!bw_layout_write_allowed(0x07ec0000u, 0x00020001u, BW_WRITE_SLOTC),
+          "slot_c_bootweb cannot cross into metadata");
+    CHECK(!bw_layout_write_allowed(0x07e00000u, 0x000e0000u, BW_WRITE_SLOTC),
+          "slot_c_bootweb cannot overwrite U-Boot A/B");
     CHECK(bw_layout_write_allowed(0x07ee0000u, 0x20000u, BW_WRITE_META),
           "metadata service writable");
     CHECK(!bw_layout_write_allowed(0x07ee0000u, 0x20000u, BW_WRITE_SLOTC),
@@ -277,7 +281,7 @@ static void test_backup_footer(void)
           "footer build returns crc");
     CHECK(bw_backup_footer_validate(footer, sizeof(footer), &count) == 0,
           "footer validates");
-    CHECK(count == 16u, "footer region count 16");
+    CHECK(count == 17u, "footer region count 17");
     CHECK(bw_le32(footer + 0x18) == 0x12345678u, "footer created_at");
     footer[0x14] ^= 1;
     CHECK(bw_backup_footer_validate(footer, sizeof(footer), &count) != 0,

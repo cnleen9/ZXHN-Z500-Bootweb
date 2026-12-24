@@ -13,7 +13,7 @@ sh bootweb-v2/tools/test_host.sh \
   zwrt-zte-zx279128s-zte_zxhn-z500-squashfs-sysupgrade.bin
 ```
 
-覆盖内容：16 个 Flash 区域布局自检、受保护区域拒绝全部写类别、跨区和空洞/末尾溢出拒绝、Slot C 与 BWMETA 精确边界、`.bwbak` footer/解析、ZSWC 头生成/校验、sysupgrade tar 解析等。
+覆盖内容：17 个 Flash 区域布局自检、受保护区域拒绝全部写类别、跨区和空洞/末尾溢出拒绝、Slot C 与 BWMETA 精确边界、`.bwbak` footer/解析、ZSWC 头生成/校验、sysupgrade tar 解析等。
 
 ## 2. 构建验证
 
@@ -41,7 +41,7 @@ TC=/path/to/arm-openwrt-linux/bin sh bootweb-v2/tools/build_wsl.sh
 
 ### B. 槽 C + shim 首次写入
 
-1. 按 [installation.md](installation.md) 完成整片备份后，先刷槽 C 并 `cmp.b` 校验，再刷 `mtd1-block1-serial.bin` 并 `cmp.b` 校验。
+1. 按 [installation.md](installation.md) 完成整片备份后，先刷槽 C 并 `cmp.b` 校验，再按 5.2 两段式刷 `mtd1` block1（先写 `0x20800` shim 页并 `cmp.b`，最后写 `0x20000` 原厂头页并 `cmp.b`）。
 2. `reset` 不带按键、不发 `b`：应输出 `skip slot C, use slot B` → 槽 B CRC OK → 原厂启动正常。
 3. 按住 reset 或 shim 提示 `press 'b'` 时发送 `b`：应看到 shim 打印槽 C `magic=0x4357535a version=0x2 len=0x1b86a crc32=0x25db9559` 并校验通过 → bootweb 启动 → 蓝灯闪烁后长亮 → DHCP/HTTP 正常。
 

@@ -71,11 +71,11 @@ $OBJDUMP -h "$OUT/bootweb-v2.elf" | sed -n '1,18p'
 echo "== objcopy =="
 $OBJCOPY -O binary "$OUT/bootweb-v2.elf" "$OUT/bootweb-v2-dev.bin"
 python3 "$ROOT/tools/mk_zswc.py" "$OUT/bootweb-v2-dev.bin" \
-    "$OUT/bootweb-v2-slotc.bin" "v2-stage-b"
+    "$OUT/bootweb-v2-slotc.bin" "v2-stage-c"
 
 echo "== size / hash =="
 ls -l "$OUT/bootweb-v2-dev.bin" "$OUT/bootweb-v2-slotc.bin"
 sha256sum "$OUT/bootweb-v2-dev.bin" "$OUT/bootweb-v2-slotc.bin"
 size=$(stat -c %s "$OUT/bootweb-v2-dev.bin")
-[ "$size" -le 915456 ] || { echo "payload too large: $size (max 915456)" >&2; exit 1; }
+[ "$size" -le 129024 ] || { echo "payload too large: $size (max 129024)" >&2; exit 1; }
 echo "BUILD_OK"

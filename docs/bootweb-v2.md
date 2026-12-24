@@ -68,7 +68,7 @@ python3 bootweb-v2/tools/verify_bwbak.py z500-full.bwbak --extract-all out_dir/
 
 `POST /api/bootweb/upgrade[?reboot=1]` 接收 `bootweb-v2-slotc.bin`（ZSWC v2 镜像）：
 
-1. 校验槽 C 长度上限 `0x800 < len ≤ 0xe0000`、payload ≤ `0xdf800`；
+1. 校验bootweb 块长度上限 `0x800 < len ≤ 0x20000`、payload ≤ `0x1f800`；
 2. 校验 ZSWC v2 magic、version、header_len=`0x800`、header CRC32、board id `zx279128s-z500`、payload 长度与 payload CRC32，上传长度必须与镜像长度严格一致；
 3. 先擦写并回读校验后续块，最后才写槽 C 首块（含头页）；
 4. 不触碰 `BWMETA`、`mtd1`、槽 B 或任何系统分区。
@@ -82,7 +82,7 @@ python3 bootweb-v2/tools/verify_bwbak.py z500-full.bwbak --extract-all out_dir/
 | GET | `/` | 中文 Web UI（gzip） |
 | GET | `/api/status` | 型号、当前 IP、启动槽、Slot 1/2 版本头状态、Slot 1 vhdr 备份状态、BWMETA 序号、写模式等 |
 | GET | `/api/logs` | 最近一次操作 `last_op` / `last_rc` / `last_msg` |
-| GET | `/api/partitions` | 16 个 Flash 区域（偏移、大小、标志、是否可写） |
+| GET | `/api/partitions` | 17 个 Flash 区域（偏移、大小、标志、是否可写） |
 | GET | `/api/backup/full` | 整片 `.bwbak` 下载（只读） |
 | GET | `/api/backup/part/<name>` | 单分区下载（只读） |
 | POST | `/api/upgrade/zwrt[?reboot=1]` | 上传标准 sysupgrade 并刷写到 Slot 2 |
@@ -102,7 +102,8 @@ python3 bootweb-v2/tools/verify_bwbak.py z500-full.bwbak --extract-all out_dir/
 | `kernel2` | `0x02000000` | `0x00380000` | sysupgrade kernel |
 | `slot2_vhdr` | `0x033e0000` | `0x00020000` | sysupgrade Slot 2 版本头（仅写 512 B） |
 | `slot1_commit` | `0x01ae0000` | `0x00020000` | 原厂/ZWRT 切换提交块（仅写 512 B） |
-| `slot_c_image` | `0x07e00000` | `0x000e0000` | bootweb 自升级（含 2 KiB 头 + payload） |
+| `slot_c_uboot` | `0x07e00000` | `0x000c0000` | A/B 自定义 U-Boot（受保护） |
+| `slot_c_bootweb` | `0x07ec0000` | `0x00020000` | bootweb 自升级（2 KiB 头 + payload） |
 | `bwmeta` | `0x07ee0000` | `0x00020000` | bootweb 私有元数据（单块追加日志） |
 
 `mtd1_bootloader`、`tag`、`wifi`、`usercfg`、`defcfg`、`kernel1`、`rootfs`、`slot2_fs_copy`、`rootfs_data`、`slot_b` 以及未分配空洞全部禁止写入。布局表位于 `bootweb-v2/src/layout.c`，编译期用 `_Static_assert` 保证槽 C/BWMETA/槽 B 与 Slot 2 区域不重叠，启动时 `bw_layout_self_check()` 再做运行时校验。

@@ -398,7 +398,7 @@ void bws_start(void)
     }
 
 #ifndef BW_WRITE_DISABLED
-    bw_printf("[bootweb-v2] layout self-check rc=%d (16 regions)\n",
+    bw_printf("[bootweb-v2] layout self-check rc=%d (17 regions)\n",
               bw_layout_self_check());
     {
         const struct bw_meta *m;
